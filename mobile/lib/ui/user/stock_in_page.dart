@@ -50,16 +50,16 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
     if (mounted) setState(() => _loading = false);
   }
 
-  Future<void> _downloadImage() async {
+  Future<void> _downloadImage(GlobalKey key, String name) async {
     try {
-      RenderRepaintBoundary boundary = _reportGlobalKey.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      RenderRepaintBoundary boundary = key.currentContext!.findRenderObject() as RenderRepaintBoundary;
       ui.Image image = await boundary.toImage(pixelRatio: 3.0);
       ByteData? byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       Uint8List pngBytes = byteData!.buffer.asUint8List();
 
       await Gal.putImageBytes(pngBytes);
       
-      if (mounted) AppSnackBar.success(context, 'Gambar berhasil disimpan ke Galeri');
+      if (mounted) AppSnackBar.success(context, 'Gambar $name berhasil disimpan ke Galeri');
     } catch (e) {
       if (mounted) AppSnackBar.error(context, 'Gagal menyimpan gambar: $e');
     }
@@ -234,7 +234,7 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
               IconButton(
                 icon: const Icon(Icons.download, color: Colors.blue),
                 tooltip: 'Download Gambar',
-                onPressed: _downloadImage,
+                onPressed: () => _downloadImage(_reportGlobalKey, 'Laporan'),
               ),
             ],
           ),
@@ -305,7 +305,8 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                 ...dailyData.entries.map((entry) {
                   return DataRow(cells: [
                     DataCell(Text(entry.key)),
-                    ...productList.map((p) => DataCell(Text(entry.value[p] != null ? '${entry.value[p]} (pcs)' : '-'))),
+                    // PERBAIKAN: Hilangkan (pcs)
+                    ...productList.map((p) => DataCell(Text(entry.value[p] != null ? '${entry.value[p]}' : '-'))),
                     DataCell(
                       IconButton(
                         icon: const Icon(Icons.info_outline, color: Colors.blue),
@@ -331,53 +332,105 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
     );
   }
 
+  // ================== DIALOG DETAIL (REDESIGN TABEL & DOWNLOAD) ==================
   void _showDetailDialog(String tanggal, List<StockInModel> notas) {
+    final dialogKey = GlobalKey();
+    
+    // Grouping berdasarkan Asal Barang
+    final Map<String, List<StockInItem>> groupedByAsal = {};
+    for (var nota in notas) {
+      groupedByAsal.putIfAbsent(nota.asalBarang, () => []);
+      groupedByAsal[nota.asalBarang]!.addAll(nota.items);
+    }
+
     showDialog(
       context: context,
       builder: (_) => Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 500, maxHeight: 600),
+          constraints: const BoxConstraints(maxWidth: 600, maxHeight: 700), // Max Width
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              // Header Dialog + Tombol Download
               Padding(
                 padding: const EdgeInsets.all(16),
-                child: Text('Detail Transaksi: $tanggal', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-              ),
-              const Divider(),
-              Expanded(
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: notas.length,
-                  itemBuilder: (context, i) {
-                    final nota = notas[i];
-                    return Card(
-                      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Asal: ${nota.asalBarang}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
-                            const Divider(),
-                            ...nota.items.map((item) => Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(item.productNama),
-                                  Text('${item.total} pcs • ${Helpers.formatNumber(item.kg)} kg'),
-                                ],
-                              ),
-                            )),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Detail Transaksi: $tanggal', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    IconButton(
+                      icon: const Icon(Icons.download, color: Colors.blue),
+                      tooltip: 'Download Tabel',
+                      onPressed: () => _downloadImage(dialogKey, 'Detail_$tanggal'),
+                    ),
+                  ],
                 ),
               ),
+              const Divider(height: 1),
+              
+              // Isi Tabel (Bisa Scroll)
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: RepaintBoundary(
+                    key: dialogKey,
+                    child: Container(
+                      color: Colors.white,
+                      width: double.infinity,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: groupedByAsal.entries.map((entry) {
+                          final asal = entry.key;
+                          final items = entry.value;
+                          
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              // Judul Asal
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
+                                child: Text('Asal: $asal', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.blue)),
+                              ),
+                              // Tabel per Asal
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: DataTable(
+                                  headingRowColor: MaterialStateProperty.all(Colors.blue.withOpacity(0.1)),
+                                  border: TableBorder.all(color: Colors.grey.shade300),
+                                  columns: const [
+                                    DataColumn(label: Text('No', style: TextStyle(fontWeight: FontWeight.bold))),
+                                    DataColumn(label: Text('Nama Product', style: TextStyle(fontWeight: FontWeight.bold))),
+                                    DataColumn(label: Text('Kg', style: TextStyle(fontWeight: FontWeight.bold))),
+                                    DataColumn(label: Text('Total', style: TextStyle(fontWeight: FontWeight.bold))),
+                                    DataColumn(label: Text('Total Kg', style: TextStyle(fontWeight: FontWeight.bold))),
+                                  ],
+                                  rows: items.asMap().entries.map((itemEntry) {
+                                    int index = itemEntry.key + 1;
+                                    StockInItem item = itemEntry.value;
+                                    double totalKg = item.kg * item.total;
+                                    
+                                    return DataRow(cells: [
+                                      DataCell(Text('$index')),
+                                      DataCell(Text(item.productNama)),
+                                      DataCell(Text('${Helpers.formatNumber(item.kg)} kg')),
+                                      DataCell(Text('${item.total}')),
+                                      DataCell(Text('${Helpers.formatNumber(totalKg)} kg')),
+                                    ]);
+                                  }).toList(),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                            ],
+                          );
+                        }).toList(),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              
+              // Tombol Tutup
               TextButton(
                 onPressed: () => Navigator.pop(context),
                 child: const Text('Tutup'),
