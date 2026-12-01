@@ -66,9 +66,9 @@ class _ProductManagementPageState extends State<ProductManagementPage> {
                                     spacing: 8,
                                     runSpacing: 8,
                                     children: [
-                                      _buildBadge('${Helpers.formatNumber(p.kg)} kg', Colors.orange),
+                                      _buildBadge('${Helpers.formatNumber(p.kg, allowDecimal: true)} kg', Colors.orange),
                                       _buildBadge('Rp ${Helpers.formatNumber(p.harga)}', Colors.green),
-                                      _buildBadge('Stok: ${p.stokTotal}', Colors.blue),
+                                      _buildBadge('Stok: ${Helpers.formatNumber(p.stokTotal)}', Colors.blue),
                                     ],
                                   ),
                                 ],
@@ -126,7 +126,7 @@ class _ProductManagementPageState extends State<ProductManagementPage> {
   Future<void> _showFormDialog({ProductModel? product}) async {
     final n = TextEditingController(text: product?.nama ?? '');
     final d = TextEditingController(text: product?.deskripsi ?? '');
-    final kg = TextEditingController(text: product != null ? Helpers.formatNumber(product.kg) : '');
+    final kg = TextEditingController(text: product != null ? Helpers.formatNumber(product.kg, allowDecimal: true) : '');
     final h = TextEditingController(text: product != null ? Helpers.formatNumber(product.harga) : '');
     final s = TextEditingController(text: product?.stokTotal.toString() ?? '');
 
@@ -148,11 +148,11 @@ class _ProductManagementPageState extends State<ProductManagementPage> {
                 const SizedBox(height: 12),
                 TextField(controller: d, decoration: const InputDecoration(labelText: 'Deskripsi')),
                 const SizedBox(height: 12),
-                TextField(controller: kg, keyboardType: TextInputType.number, inputFormatters: [ThousandsFormatter()], decoration: const InputDecoration(labelText: 'Berat (Kg)')),
+                TextField(controller: kg, keyboardType: TextInputType.number, inputFormatters: [DecimalFormatter()], decoration: const InputDecoration(labelText: 'Berat (Kg)')),
                 const SizedBox(height: 12),
                 TextField(controller: h, keyboardType: TextInputType.number, inputFormatters: [ThousandsFormatter()], decoration: const InputDecoration(labelText: 'Harga (Rp)')),
                 const SizedBox(height: 12),
-                TextField(controller: s, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Stok Saat Ini')),
+                TextField(controller: s, keyboardType: TextInputType.number, inputFormatters: [ThousandsFormatter()], decoration: const InputDecoration(labelText: 'Stok Saat Ini')),
                 const SizedBox(height: 24),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.end,
@@ -164,7 +164,7 @@ class _ProductManagementPageState extends State<ProductManagementPage> {
                         if (n.text.isEmpty) return;
                         final model = ProductModel(
                           id: product?.id, nama: n.text.trim(), deskripsi: d.text.trim(),
-                          kg: Helpers.parseNumber(kg.text), harga: Helpers.parseNumber(h.text), stokTotal: int.tryParse(s.text) ?? 0,
+                          kg: Helpers.parseNumber(kg.text), harga: Helpers.parseNumber(h.text), stokTotal: Helpers.parseNumber(s.text).toInt(),
                         );
                         if (product == null) { await _repo.create(model); } else { await _repo.update(model); }
                         if (mounted) Navigator.pop(context);

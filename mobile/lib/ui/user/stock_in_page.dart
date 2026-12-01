@@ -186,9 +186,9 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Expanded(child: Text(item.productNama, style: const TextStyle(fontWeight: FontWeight.w500))),
-                  _buildBadge('${Helpers.formatNumber(item.kg)} kg', Colors.orange),
+                  _buildBadge('${Helpers.formatNumber(item.kg, allowDecimal: true)} kg', Colors.orange),
                   const SizedBox(width: 8),
-                  _buildBadge('+${item.total} item', Colors.green),
+                  _buildBadge('+${Helpers.formatNumber(item.total)} item', Colors.green),
                 ],
               ),
             )),
@@ -305,8 +305,7 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                 ...dailyData.entries.map((entry) {
                   return DataRow(cells: [
                     DataCell(Text(entry.key)),
-                    // PERBAIKAN: Hilangkan (pcs)
-                    ...productList.map((p) => DataCell(Text(entry.value[p] != null ? '${entry.value[p]}' : '-'))),
+                    ...productList.map((p) => DataCell(Text(entry.value[p] != null ? Helpers.formatNumber(entry.value[p]) : '-'))), // Format Ribuan
                     DataCell(
                       IconButton(
                         icon: const Icon(Icons.info_outline, color: Colors.blue),
@@ -320,7 +319,7 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                   color: MaterialStateProperty.all(Colors.grey.shade100),
                   cells: [
                     const DataCell(Text('TOTAL', style: TextStyle(fontWeight: FontWeight.bold))),
-                    ...productList.map((p) => DataCell(Text('${grandTotal[p]}', style: const TextStyle(fontWeight: FontWeight.bold)))),
+                    ...productList.map((p) => DataCell(Text(Helpers.formatNumber(grandTotal[p]), style: const TextStyle(fontWeight: FontWeight.bold)))), // Format Ribuan
                     const DataCell(Text('-')),
                   ],
                 )
@@ -336,7 +335,6 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
   void _showDetailDialog(String tanggal, List<StockInModel> notas) {
     final dialogKey = GlobalKey();
     
-    // Grouping berdasarkan Asal Barang
     final Map<String, List<StockInItem>> groupedByAsal = {};
     for (var nota in notas) {
       groupedByAsal.putIfAbsent(nota.asalBarang, () => []);
@@ -352,7 +350,6 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Header Dialog + Tombol Download
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Row(
@@ -369,7 +366,6 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
               ),
               const Divider(height: 1),
               
-              // Isi Tabel (Bisa Scroll)
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.all(16),
@@ -384,7 +380,6 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                           final asal = entry.key;
                           final items = entry.value;
                           
-                          // Hitung Total per Asal
                           double grandTotalKg = 0;
                           int grandTotalPcs = 0;
                           for (var it in items) {
@@ -395,12 +390,10 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              // Judul Asal
                               Padding(
                                 padding: const EdgeInsets.only(bottom: 8.0, top: 8.0),
                                 child: Text('Asal: $asal', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.blue)),
                               ),
-                              // Tabel per Asal
                               SingleChildScrollView(
                                 scrollDirection: Axis.horizontal,
                                 child: DataTable(
@@ -422,20 +415,19 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                                       return DataRow(cells: [
                                         DataCell(Text('$index')),
                                         DataCell(Text(item.productNama)),
-                                        DataCell(Text('${Helpers.formatNumber(item.kg)}')), // Hilangkan 'kg'
-                                        DataCell(Text('${item.total}')),
-                                        DataCell(Text('${Helpers.formatNumber(totalKg)}')), // Hilangkan 'kg'
+                                        DataCell(Text(Helpers.formatNumber(item.kg, allowDecimal: true))),
+                                        DataCell(Text(Helpers.formatNumber(item.total))), // Format Ribuan
+                                        DataCell(Text(Helpers.formatNumber(totalKg, allowDecimal: true))),
                                       ]);
                                     }),
-                                    // Baris Total per Asal
                                     DataRow(
                                       color: MaterialStateProperty.all(Colors.grey.shade100),
                                       cells: [
                                         const DataCell(Text('')),
                                         const DataCell(Text('TOTAL', style: TextStyle(fontWeight: FontWeight.bold))),
                                         const DataCell(Text('')),
-                                        DataCell(Text('$grandTotalPcs', style: const TextStyle(fontWeight: FontWeight.bold))),
-                                        DataCell(Text(Helpers.formatNumber(grandTotalKg), style: const TextStyle(fontWeight: FontWeight.bold))),
+                                        DataCell(Text(Helpers.formatNumber(grandTotalPcs), style: const TextStyle(fontWeight: FontWeight.bold))), // Format Ribuan
+                                        DataCell(Text(Helpers.formatNumber(grandTotalKg, allowDecimal: true), style: const TextStyle(fontWeight: FontWeight.bold))),
                                       ],
                                     )
                                   ],
@@ -451,7 +443,6 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                 ),
               ),
               
-              // Tombol Tutup
               TextButton(
                 onPressed: () => Navigator.pop(context),
                 child: const Text('Tutup'),
@@ -565,7 +556,7 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
                         title: Text(item.productNama),
-                        subtitle: Text('${Helpers.formatNumber(item.kg)} kg • ${item.total} item'),
+                        subtitle: Text('${Helpers.formatNumber(item.kg, allowDecimal: true)} kg • ${Helpers.formatNumber(item.total)} item'), // Format
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -659,8 +650,8 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
     }
     
     final nameCtrl = TextEditingController(text: initialItem != null ? initialItem.productNama : '');
-    final kg = TextEditingController(text: initialItem != null ? Helpers.formatNumber(initialItem.kg) : '');
-    final total = TextEditingController(text: initialItem?.total.toString() ?? '');
+    final kg = TextEditingController(text: initialItem != null ? Helpers.formatNumber(initialItem.kg, allowDecimal: true) : '');
+    final total = TextEditingController(text: initialItem != null ? Helpers.formatNumber(initialItem.total) : '');
 
     await showDialog(
       context: parentCtx,
@@ -683,7 +674,7 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                     setS(() { 
                       selProduct = p; 
                       nameCtrl.text = p.nama;
-                      kg.text = Helpers.formatNumber(p.kg);
+                      kg.text = Helpers.formatNumber(p.kg, allowDecimal: true);
                     });
                   },
                   fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
@@ -728,16 +719,16 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                 ),
               ),
               const SizedBox(height: 12),
-              TextField(controller: kg, keyboardType: TextInputType.number, inputFormatters: [ThousandsFormatter()], decoration: const InputDecoration(labelText: 'Berat (Kg)')),
+              TextField(controller: kg, keyboardType: TextInputType.number, inputFormatters: [DecimalFormatter()], decoration: const InputDecoration(labelText: 'Berat (Kg)')), // Decimal Formatter
               const SizedBox(height: 12),
-              TextField(controller: total, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Total Item')),
+              TextField(controller: total, keyboardType: TextInputType.number, inputFormatters: [ThousandsFormatter()], decoration: const InputDecoration(labelText: 'Total Item')), // Thousands Formatter
             ],
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
             ElevatedButton(
               onPressed: () async {
-                final t = int.tryParse(total.text);
+                final t = int.tryParse(total.text.replaceAll('.', ''));
                 if (t == null) return;
 
                 String pId = selProduct?.id ?? '';
