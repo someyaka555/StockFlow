@@ -25,7 +25,7 @@ class Helpers {
 
   static double parseNumber(String text) {
     if (text.isEmpty) return 0.0;
-    // Hapus titik ribuan dulu, baru ubah koma desimal menjadi titik
+    // Ubah koma menjadi titik untuk parsing
     String cleanText = text.replaceAll('.', '').replaceAll(',', '.');
     return double.tryParse(cleanText) ?? 0.0;
   }
@@ -74,7 +74,6 @@ class DecimalFormatter extends TextInputFormatter {
     final RegExp reg = RegExp(r'^\d*[\.,]?\d*$');
     if (!reg.hasMatch(newText)) return oldValue;
 
-    // Jangan format ribuan saat mengetik desimal, biarkan user mengetik bebas
     return newValue;
   }
 }
