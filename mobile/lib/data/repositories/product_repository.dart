@@ -14,9 +14,22 @@ class ProductRepository {
     return (res.data as List).map((e) => ProductModel.fromJson(e)).toList();
   }
 
+  Future<ProductModel?> findProduct(String nama, double kg) async {
+    final products = await getAll();
+    try {
+      return products.firstWhere((p) => 
+        p.nama.toLowerCase() == nama.toLowerCase() && 
+        p.kg == kg
+      );
+    } catch (e) {
+      return null;
+    }
+  }
+
   Future<void> create(ProductModel p) async {
     if (AppConstants.authMode == 'local') {
-      _mock.add(ProductModel(id: 'p${_mock.length + 1}', nama: p.nama, deskripsi: p.deskripsi, kg: p.kg, harga: p.harga, stokTotal: p.stokTotal));
+      final newId = 'p${DateTime.now().millisecondsSinceEpoch}';
+      _mock.add(ProductModel(id: newId, nama: p.nama, deskripsi: p.deskripsi, kg: p.kg, harga: p.harga, stokTotal: p.stokTotal));
       return;
     }
     await ApiClient().dio.post('/products', data: p.toJson());
@@ -25,7 +38,9 @@ class ProductRepository {
   Future<void> update(ProductModel p) async {
     if (AppConstants.authMode == 'local') {
       final i = _mock.indexWhere((e) => e.id == p.id);
-      if (i >= 0) _mock[i] = p;
+      if (i >= 0) {
+        _mock[i] = p;
+      }
       return;
     }
     await ApiClient().dio.put('/products/${p.id}', data: p.toJson());

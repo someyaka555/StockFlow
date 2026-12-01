@@ -16,7 +16,7 @@ class StockRepository {
     if (AppConstants.authMode == 'local') { 
       _mockIn.insert(0, s);
       for (var item in s.items) {
-        await _updateProductStock(item.productId, item.total); 
+        await _updateProductStock(item.productNama, item.kg, item.total); 
       }
       return; 
     }
@@ -29,11 +29,12 @@ class StockRepository {
       if (i >= 0) {
         final oldS = _mockIn[i];
         _mockIn[i] = newS;
+
         for (var oldItem in oldS.items) {
-          await _updateProductStock(oldItem.productId, -oldItem.total);
+          await _updateProductStock(oldItem.productNama, oldItem.kg, -oldItem.total);
         }
         for (var newItem in newS.items) {
-          await _updateProductStock(newItem.productId, newItem.total);
+          await _updateProductStock(newItem.productNama, newItem.kg, newItem.total);
         }
       }
       return;
@@ -48,7 +49,7 @@ class StockRepository {
         final oldS = _mockIn[i];
         _mockIn.removeAt(i);
         for (var oldItem in oldS.items) {
-          await _updateProductStock(oldItem.productId, -oldItem.total); 
+          await _updateProductStock(oldItem.productNama, oldItem.kg, -oldItem.total); 
         }
       }
       return; 
@@ -58,7 +59,7 @@ class StockRepository {
 
   Future<List<StockInModel>> getStockInByDate(String date) async {
     if (AppConstants.authMode == 'local') {
-      if (date.isEmpty) return List.from(_mockIn); // PERBAIKAN: Ambil semua jika kosong
+      if (date.isEmpty) return List.from(_mockIn);
       return _mockIn.where((e) => e.tanggal == date).toList();
     }
     final res = await ApiClient().dio.get('/stock/in', queryParameters: {'tanggal': date});
@@ -70,7 +71,7 @@ class StockRepository {
     if (AppConstants.authMode == 'local') { 
       _mockOut.insert(0, s); 
       for (var item in s.items) {
-        await _updateProductStock(item.productId, -item.pcs);
+        await _updateProductStock(item.productNama, item.kg, -item.pcs);
       }
       await _updateClientSaldo(s.clientId, -s.grandTotal); 
       return; 
@@ -86,12 +87,12 @@ class StockRepository {
         _mockOut[i] = newS;
         
         for (var oldItem in oldS.items) {
-          await _updateProductStock(oldItem.productId, oldItem.pcs);
+          await _updateProductStock(oldItem.productNama, oldItem.kg, oldItem.pcs);
         }
         await _updateClientSaldo(oldS.clientId, oldS.grandTotal);
 
         for (var newItem in newS.items) {
-          await _updateProductStock(newItem.productId, -newItem.pcs);
+          await _updateProductStock(newItem.productNama, newItem.kg, -newItem.pcs);
         }
         await _updateClientSaldo(newS.clientId, -newS.grandTotal);
       }
@@ -107,7 +108,7 @@ class StockRepository {
         final oldS = _mockOut[i];
         _mockOut.removeAt(i);
         for (var oldItem in oldS.items) {
-          await _updateProductStock(oldItem.productId, oldItem.pcs);
+          await _updateProductStock(oldItem.productNama, oldItem.kg, oldItem.pcs);
         }
         await _updateClientSaldo(oldS.clientId, oldS.grandTotal);
       }
@@ -118,7 +119,7 @@ class StockRepository {
 
   Future<List<StockOutModel>> getStockOutByDate(String date) async {
     if (AppConstants.authMode == 'local') {
-      if (date.isEmpty) return List.from(_mockOut); // PERBAIKAN: Ambil semua jika kosong
+      if (date.isEmpty) return List.from(_mockOut);
       return _mockOut.where((e) => e.tanggal == date).toList();
     }
     final res = await ApiClient().dio.get('/stock/out', queryParameters: {'tanggal': date});
@@ -126,17 +127,17 @@ class StockRepository {
   }
 
   // ============ FUNGSI BANTUAN ============
-  Future<void> _updateProductStock(String productId, int delta) async {
+  Future<void> _updateProductStock(String productNama, double kg, int delta) async {
     final products = await ProductRepository().getAll();
     try {
-      final p = products.firstWhere((e) => e.id == productId);
+      final p = products.firstWhere((e) => e.nama.toLowerCase() == productNama.toLowerCase() && e.kg == kg);
       final newStok = p.stokTotal + delta;
       await ProductRepository().update(ProductModel(
         id: p.id, nama: p.nama, deskripsi: p.deskripsi, kg: p.kg, harga: p.harga, 
         stokTotal: newStok < 0 ? 0 : newStok 
       ));
     } catch (e) {
-      print('Gagal update stok: Produk tidak ditemukan.');
+      print('Gagal update stok: Produk varian tidak ditemukan.');
     }
   }
 
