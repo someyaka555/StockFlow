@@ -69,7 +69,6 @@ class _StockOutPageState extends State<StockOutPage> {
     );
   }
 
-  // REDESIGN UI KARTU (Tugas #18)
   Widget _buildNotaCard(StockOutModel it) {
     return Card(
       elevation: 2,
@@ -112,7 +111,7 @@ class _StockOutPageState extends State<StockOutPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(item.productNama, style: const TextStyle(fontWeight: FontWeight.w500)),
-                        Text('${item.pcs} pcs • ${Helpers.formatNumber(item.kg)} kg', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
+                        Text('${Helpers.formatNumber(item.pcs)} pcs • ${Helpers.formatNumber(item.kg, allowDecimal: true)} kg', style: TextStyle(fontSize: 12, color: Colors.grey[600])),
                       ],
                     ),
                   ),
@@ -146,7 +145,6 @@ class _StockOutPageState extends State<StockOutPage> {
         ],
       ),
     );
-    // FIX BUG DELETE (Tugas #14)
     if (confirm == true && s.id != null) {
       await _repo.deleteStockOut(s.id!);
       await _load();
@@ -166,7 +164,6 @@ class _StockOutPageState extends State<StockOutPage> {
     ClientModel? selClient = stockOut != null ? clients.firstWhere((c) => c.id == stockOut.clientId, orElse: () => clients.first) : null;
     List<StockOutItem> cartItems = stockOut != null ? List.from(stockOut.items) : [];
     
-    // Controller untuk PPN & Restitusi di level Nota (Tugas #15)
     final ppnNota = TextEditingController(text: stockOut != null ? Helpers.formatNumber(stockOut.ppnNota) : '');
     final restitusiNota = TextEditingController(text: stockOut != null ? Helpers.formatNumber(stockOut.restitusiNota) : '');
 
@@ -216,10 +213,7 @@ class _StockOutPageState extends State<StockOutPage> {
                                   final option = options.elementAt(index);
                                   return InkWell(
                                     onTap: () => onSelected(option),
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(16.0),
-                                      child: Text(option.nama),
-                                    ),
+                                    child: Padding(padding: const EdgeInsets.all(16.0), child: Text(option.nama)),
                                   );
                                 },
                               ),
@@ -241,7 +235,7 @@ class _StockOutPageState extends State<StockOutPage> {
                         margin: const EdgeInsets.only(bottom: 8),
                         child: ListTile(
                           title: Text(item.productNama),
-                          subtitle: Text('${item.pcs} pcs • Rp ${Helpers.formatNumber(item.subtotal)}'),
+                          subtitle: Text('${Helpers.formatNumber(item.pcs)} pcs • Rp ${Helpers.formatNumber(item.subtotal)}'),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -268,7 +262,18 @@ class _StockOutPageState extends State<StockOutPage> {
                   OutlinedButton.icon(
                     onPressed: () async {
                       await _showAddProductDialog(context, products, (newItem) {
-                        setS(() => cartItems.add(newItem));
+                        setS(() {
+                          int existingIdx = cartItems.indexWhere((e) => e.productNama == newItem.productNama && e.kg == newItem.kg);
+                          if (existingIdx >= 0) {
+                            final old = cartItems[existingIdx];
+                            cartItems[existingIdx] = StockOutItem(
+                              productId: old.productId, productNama: old.productNama, deskripsi: old.deskripsi,
+                              kg: old.kg, pcs: old.pcs + newItem.pcs, harga: old.harga, subtotal: (old.pcs + newItem.pcs) * old.harga
+                            );
+                          } else {
+                            cartItems.add(newItem);
+                          }
+                        });
                       });
                     },
                     icon: const Icon(Icons.add),
@@ -277,7 +282,6 @@ class _StockOutPageState extends State<StockOutPage> {
                   
                   const SizedBox(height: 16),
                   
-                  // INPUT PPN & RESTITUSI DI LUAR (Tugas #15)
                   Row(
                     children: [
                       Expanded(child: TextField(controller: ppnNota, keyboardType: TextInputType.number, inputFormatters: [ThousandsFormatter()], decoration: const InputDecoration(labelText: 'PPN (Rp)'), onChanged: (v) => setS(() {}))),
@@ -323,7 +327,6 @@ class _StockOutPageState extends State<StockOutPage> {
                           await _load();
                           if (mounted) AppSnackBar.success(context, stockOut == null ? 'Berhasil ditambah' : 'Berhasil diubah');
                         },
-                        // UBAH TEXT TOMBOL (Tugas #11)
                         child: const Text('Simpan'),
                       ),
                     ],
@@ -338,17 +341,28 @@ class _StockOutPageState extends State<StockOutPage> {
   }
 
   Future<void> _showAddProductDialog(BuildContext parentCtx, List<ProductModel> products, Function(StockOutItem) onAdd, {StockOutItem? initialItem}) async {
-    ProductModel? selProduct = initialItem != null ? products.firstWhere((p) => p.id == initialItem.productId, orElse: () => products.first) : null;
+    ProductModel? selProduct;
+    if (initialItem != null) {
+      try {
+        selProduct = products.firstWhere((p) => p.nama == initialItem.productNama && p.kg == initialItem.kg);
+      } catch (e) {
+        selProduct = null;
+      }
+    }
+    
+    final nameCtrl = TextEditingController(text: initialItem != null ? initialItem.productNama : '');
     final desc = TextEditingController(text: initialItem?.deskripsi ?? '');
-    final kg = TextEditingController(text: initialItem != null ? Helpers.formatNumber(initialItem.kg) : '');
-    final pcs = TextEditingController(text: initialItem?.pcs.toString() ?? '');
+    final kg = TextEditingController(text: initialItem != null ? Helpers.formatNumber(initialItem.kg, allowDecimal: true) : '');
+    final pcs = TextEditingController(text: initialItem != null ? Helpers.formatNumber(initialItem.pcs) : '');
     final harga = TextEditingController(text: initialItem != null ? Helpers.formatNumber(initialItem.harga) : '');
 
     await showDialog(
       context: parentCtx,
       builder: (_) => StatefulBuilder(
         builder: (ctx, setS) {
-          double subtotal = (int.tryParse(pcs.text) ?? 0) * Helpers.parseNumber(harga.text);
+          int parsedPcs = int.tryParse(pcs.text.replaceAll('.', '')) ?? 0;
+          double parsedHarga = Helpers.parseNumber(harga.text);
+          double subtotal = parsedPcs * parsedHarga;
           
           return AlertDialog(
             title: Text(initialItem == null ? 'Tambah Produk' : 'Edit Produk'),
@@ -356,36 +370,77 @@ class _StockOutPageState extends State<StockOutPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  DropdownButtonFormField<ProductModel>(
-                    decoration: const InputDecoration(labelText: 'Pilih Produk'),
-                    value: selProduct,
-                    items: products.map((p) => DropdownMenuItem(value: p, child: Text(p.nama))).toList(),
-                    onChanged: (p) {
-                      setS(() { 
-                        selProduct = p; 
-                        if (p != null) {
+                  LayoutBuilder(
+                    builder: (context, constraints) => RawAutocomplete<ProductModel>(
+                      textEditingController: nameCtrl,
+                      focusNode: FocusNode(),
+                      displayStringForOption: (p) => '${p.nama} (${Helpers.formatNumber(p.kg, allowDecimal: true)} kg)',
+                      optionsBuilder: (TextEditingValue text) {
+                        if (text.text.isEmpty) return products;
+                        return products.where((p) => p.nama.toLowerCase().contains(text.text.toLowerCase()));
+                      },
+                      onSelected: (p) {
+                        setS(() { 
+                          selProduct = p; 
+                          nameCtrl.text = p.nama;
                           desc.text = p.deskripsi; 
-                          kg.text = Helpers.formatNumber(p.kg); 
+                          kg.text = Helpers.formatNumber(p.kg, allowDecimal: true); 
                           harga.text = Helpers.formatNumber(p.harga);
-                        }
-                      });
-                    },
+                        });
+                      },
+                      fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
+                        return TextField(
+                          controller: controller,
+                          focusNode: focusNode,
+                          decoration: const InputDecoration(labelText: 'Cari / Ketik Nama Produk'),
+                          onChanged: (text) {
+                            if (selProduct != null && selProduct!.nama != text) {
+                              setS(() => selProduct = null);
+                            }
+                          },
+                        );
+                      },
+                      optionsViewBuilder: (context, onSelected, options) {
+                        return Align(
+                          alignment: Alignment.topLeft,
+                          child: Material(
+                            elevation: 4.0,
+                            borderRadius: BorderRadius.circular(12),
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(maxHeight: 200, maxWidth: constraints.maxWidth),
+                              child: ListView.builder(
+                                padding: EdgeInsets.zero,
+                                shrinkWrap: true,
+                                itemCount: options.length,
+                                itemBuilder: (context, index) {
+                                  final option = options.elementAt(index);
+                                  return InkWell(
+                                    onTap: () => onSelected(option),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(16.0),
+                                      child: Text('${option.nama} (${Helpers.formatNumber(option.kg, allowDecimal: true)} kg)'),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   ),
                   const SizedBox(height: 12),
                   TextField(controller: desc, decoration: const InputDecoration(labelText: 'Deskripsi')),
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      Expanded(child: TextField(controller: kg, keyboardType: TextInputType.number, inputFormatters: [ThousandsFormatter()], decoration: const InputDecoration(labelText: 'Kg'))),
+                      Expanded(child: TextField(controller: kg, keyboardType: TextInputType.number, inputFormatters: [DecimalFormatter()], decoration: const InputDecoration(labelText: 'Kg'))),
                       const SizedBox(width: 8),
-                      Expanded(child: TextField(controller: pcs, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Pcs'), onChanged: (v) => setS(() {}))),
+                      Expanded(child: TextField(controller: pcs, keyboardType: TextInputType.number, inputFormatters: [ThousandsFormatter()], decoration: const InputDecoration(labelText: 'Pcs'), onChanged: (v) => setS(() {}))),
                     ],
                   ),
                   const SizedBox(height: 12),
                   TextField(controller: harga, keyboardType: TextInputType.number, inputFormatters: [ThousandsFormatter()], decoration: const InputDecoration(labelText: 'Harga'), onChanged: (v) => setS(() {})),
-                  
-                  // PPN & Restitusi DIHAPUS dari sini (Tugas #15)
-                  
                   const SizedBox(height: 16),
                   Text('Subtotal: Rp ${Helpers.formatNumber(subtotal)}', style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.blue)),
                 ],
@@ -394,16 +449,38 @@ class _StockOutPageState extends State<StockOutPage> {
             actions: [
               TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
               ElevatedButton(
-                onPressed: () {
-                  final finalPcs = int.tryParse(pcs.text) ?? 0;
+                onPressed: () async {
+                  final finalPcs = int.tryParse(pcs.text.replaceAll('.', '')) ?? 0;
                   final finalHarga = Helpers.parseNumber(harga.text);
+                  final inputKg = Helpers.parseNumber(kg.text);
+                  final manualName = nameCtrl.text.trim();
                   
-                  if (selProduct == null || finalPcs <= 0) return;
+                  if (manualName.isEmpty || finalPcs <= 0) return;
+
+                  String pId = selProduct?.id ?? '';
+                  String pNama = selProduct?.nama ?? '';
+
+                  if (selProduct == null || pId.isEmpty) {
+                    final existing = await ProductRepository().findProduct(manualName, inputKg);
+                    if (existing != null) {
+                      pId = existing.id!;
+                      pNama = existing.nama;
+                    } else {
+                      final newProduct = ProductModel(
+                        nama: manualName, deskripsi: desc.text, kg: inputKg, harga: finalHarga, stokTotal: 0
+                      );
+                      await ProductRepository().create(newProduct);
+                      final updatedProducts = await ProductRepository().getAll();
+                      final createdProd = updatedProducts.firstWhere((p) => p.nama == manualName && p.kg == inputKg);
+                      pId = createdProd.id!;
+                      pNama = createdProd.nama;
+                    }
+                  }
                   
                   onAdd(StockOutItem(
-                    productId: selProduct!.id!, productNama: selProduct!.nama, deskripsi: desc.text,
-                    kg: Helpers.parseNumber(kg.text), pcs: finalPcs, harga: finalHarga,
-                    subtotal: subtotal,
+                    productId: pId, productNama: pNama, deskripsi: desc.text,
+                    kg: inputKg, pcs: finalPcs, harga: finalHarga,
+                    subtotal: finalPcs * finalHarga,
                   ));
                   Navigator.pop(ctx);
                 },

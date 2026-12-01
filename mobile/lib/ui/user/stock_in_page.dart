@@ -75,24 +75,15 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
           child: Padding(
             padding: const EdgeInsets.only(bottom: 8.0, left: 16, right: 16),
             child: Container(
-              decoration: BoxDecoration(
-                color: Colors.blue.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(30),
-              ),
+              decoration: BoxDecoration(color: Colors.blue.withOpacity(0.1), borderRadius: BorderRadius.circular(30)),
               child: TabBar(
                 controller: _tabController,
-                indicator: BoxDecoration(
-                  color: Colors.blue,
-                  borderRadius: BorderRadius.circular(30),
-                ),
+                indicator: BoxDecoration(color: Colors.blue, borderRadius: BorderRadius.circular(30)),
                 labelColor: Colors.white,
                 unselectedLabelColor: Colors.blue,
                 dividerColor: Colors.transparent,
                 indicatorSize: TabBarIndicatorSize.tab,
-                tabs: const [
-                  Tab(text: 'Transaksi'),
-                  Tab(text: 'Laporan'),
-                ],
+                tabs: const [Tab(text: 'Transaksi'), Tab(text: 'Laporan')],
               ),
             ),
           ),
@@ -166,17 +157,9 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                   child: const Icon(Icons.local_shipping, color: Colors.green),
                 ),
                 const SizedBox(width: 12),
-                Expanded(
-                  child: Text('Asal: ${it.asalBarang}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.edit, color: Colors.blue, size: 24),
-                  onPressed: () => _showFormBottomSheet(stockIn: it),
-                ),
-                IconButton(
-                  icon: const Icon(Icons.delete, color: Colors.red, size: 24),
-                  onPressed: () => _deleteStockIn(it),
-                ),
+                Expanded(child: Text('Asal: ${it.asalBarang}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))),
+                IconButton(icon: const Icon(Icons.edit, color: Colors.blue, size: 24), onPressed: () => _showFormBottomSheet(stockIn: it)),
+                IconButton(icon: const Icon(Icons.delete, color: Colors.red, size: 24), onPressed: () => _deleteStockIn(it)),
               ],
             ),
             const Divider(height: 24),
@@ -305,7 +288,7 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                 ...dailyData.entries.map((entry) {
                   return DataRow(cells: [
                     DataCell(Text(entry.key)),
-                    ...productList.map((p) => DataCell(Text(entry.value[p] != null ? Helpers.formatNumber(entry.value[p]) : '-'))), // Format Ribuan
+                    ...productList.map((p) => DataCell(Text(entry.value[p] != null ? Helpers.formatNumber(entry.value[p]) : '-'))),
                     DataCell(
                       IconButton(
                         icon: const Icon(Icons.info_outline, color: Colors.blue),
@@ -319,7 +302,7 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                   color: MaterialStateProperty.all(Colors.grey.shade100),
                   cells: [
                     const DataCell(Text('TOTAL', style: TextStyle(fontWeight: FontWeight.bold))),
-                    ...productList.map((p) => DataCell(Text(Helpers.formatNumber(grandTotal[p]), style: const TextStyle(fontWeight: FontWeight.bold)))), // Format Ribuan
+                    ...productList.map((p) => DataCell(Text(Helpers.formatNumber(grandTotal[p]), style: const TextStyle(fontWeight: FontWeight.bold)))),
                     const DataCell(Text('-')),
                   ],
                 )
@@ -331,7 +314,7 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
     );
   }
 
-  // ================== DIALOG DETAIL (REDESIGN TABEL & DOWNLOAD) ==================
+  // ================== DIALOG DETAIL ==================
   void _showDetailDialog(String tanggal, List<StockInModel> notas) {
     final dialogKey = GlobalKey();
     
@@ -401,7 +384,7 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                                   border: TableBorder.all(color: Colors.grey.shade300),
                                   columns: const [
                                     DataColumn(label: Text('No', style: TextStyle(fontWeight: FontWeight.bold))),
-                                    DataColumn(label: Text('Nama Product', style: TextStyle(fontWeight: FontWeight.bold))),
+                                    DataColumn(label: Text('Nama', style: TextStyle(fontWeight: FontWeight.bold))),
                                     DataColumn(label: Text('Kg', style: TextStyle(fontWeight: FontWeight.bold))),
                                     DataColumn(label: Text('Total', style: TextStyle(fontWeight: FontWeight.bold))),
                                     DataColumn(label: Text('Total Kg', style: TextStyle(fontWeight: FontWeight.bold))),
@@ -414,20 +397,20 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                                       
                                       return DataRow(cells: [
                                         DataCell(Text('$index')),
-                                        DataCell(Text(item.productNama)),
-                                        DataCell(Text(Helpers.formatNumber(item.kg, allowDecimal: true))),
-                                        DataCell(Text(Helpers.formatNumber(item.total))), // Format Ribuan
-                                        DataCell(Text(Helpers.formatNumber(totalKg, allowDecimal: true))),
+                                        DataCell(Center(child: Text(item.productNama))),
+                                        DataCell(Center(child: Text(Helpers.formatNumber(item.kg, allowDecimal: true)))),
+                                        DataCell(Center(child: Text(Helpers.formatNumber(item.total)))),
+                                        DataCell(Center(child: Text(Helpers.formatNumber(totalKg, allowDecimal: true)))),
                                       ]);
                                     }),
                                     DataRow(
                                       color: MaterialStateProperty.all(Colors.grey.shade100),
                                       cells: [
+                                        DataCell(Center(child: Text('TOTAL', style: const TextStyle(fontWeight: FontWeight.bold)))),
+                                        const DataCell(Center(child: Text('-', style: TextStyle(fontWeight: FontWeight.bold)))),
                                         const DataCell(Text('')),
-                                        const DataCell(Text('TOTAL', style: TextStyle(fontWeight: FontWeight.bold))),
-                                        const DataCell(Text('')),
-                                        DataCell(Text(Helpers.formatNumber(grandTotalPcs), style: const TextStyle(fontWeight: FontWeight.bold))), // Format Ribuan
-                                        DataCell(Text(Helpers.formatNumber(grandTotalKg, allowDecimal: true), style: const TextStyle(fontWeight: FontWeight.bold))),
+                                        DataCell(Center(child: Text(Helpers.formatNumber(grandTotalPcs), style: const TextStyle(fontWeight: FontWeight.bold)))),
+                                        DataCell(Center(child: Text(Helpers.formatNumber(grandTotalKg, allowDecimal: true), style: const TextStyle(fontWeight: FontWeight.bold)))),
                                       ],
                                     )
                                   ],
@@ -531,10 +514,7 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                                 final option = options.elementAt(index);
                                 return InkWell(
                                   onTap: () => onSelected(option),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(16.0),
-                                    child: Text(option),
-                                  ),
+                                  child: Padding(padding: const EdgeInsets.all(16.0), child: Text(option)),
                                 );
                               },
                             ),
@@ -556,7 +536,7 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
                         title: Text(item.productNama),
-                        subtitle: Text('${Helpers.formatNumber(item.kg, allowDecimal: true)} kg • ${Helpers.formatNumber(item.total)} item'), // Format
+                        subtitle: Text('${Helpers.formatNumber(item.kg, allowDecimal: true)} kg • ${Helpers.formatNumber(item.total)} item'),
                         trailing: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -584,7 +564,10 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                   onPressed: () async {
                     await _showAddProductDialog(context, products, (newItem) {
                       setS(() {
-                        int existingIdx = cartItems.indexWhere((e) => e.productId == newItem.productId);
+                        int existingIdx = cartItems.indexWhere((e) => 
+                          e.productNama.toLowerCase() == newItem.productNama.toLowerCase() && 
+                          e.kg == newItem.kg
+                        );
                         if (existingIdx >= 0) {
                           final old = cartItems[existingIdx];
                           cartItems[existingIdx] = StockInItem(
@@ -638,12 +621,12 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
     );
   }
 
-  // DIALOG ADD/EDIT PRODUK (FIX EDIT NAME & SEARCH)
+  // DIALOG ADD/EDIT PRODUK
   Future<void> _showAddProductDialog(BuildContext parentCtx, List<ProductModel> products, Function(StockInItem) onAdd, {StockInItem? initialItem}) async {
     ProductModel? selProduct;
     if (initialItem != null) {
       try {
-        selProduct = products.firstWhere((p) => p.id == initialItem.productId);
+        selProduct = products.firstWhere((p) => p.nama == initialItem.productNama && p.kg == initialItem.kg);
       } catch (e) {
         selProduct = null;
       }
@@ -665,7 +648,7 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                 builder: (context, constraints) => RawAutocomplete<ProductModel>(
                   textEditingController: nameCtrl,
                   focusNode: FocusNode(),
-                  displayStringForOption: (p) => p.nama,
+                  displayStringForOption: (p) => '${p.nama} (${Helpers.formatNumber(p.kg, allowDecimal: true)} kg)',
                   optionsBuilder: (TextEditingValue text) {
                     if (text.text.isEmpty) return products;
                     return products.where((p) => p.nama.toLowerCase().contains(text.text.toLowerCase()));
@@ -707,7 +690,7 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                                 onTap: () => onSelected(option),
                                 child: Padding(
                                   padding: const EdgeInsets.all(16.0),
-                                  child: Text(option.nama),
+                                  child: Text('${option.nama} (${Helpers.formatNumber(option.kg, allowDecimal: true)} kg)'),
                                 ),
                               );
                             },
@@ -719,9 +702,9 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                 ),
               ),
               const SizedBox(height: 12),
-              TextField(controller: kg, keyboardType: TextInputType.number, inputFormatters: [DecimalFormatter()], decoration: const InputDecoration(labelText: 'Berat (Kg)')), // Decimal Formatter
+              TextField(controller: kg, keyboardType: TextInputType.number, inputFormatters: [DecimalFormatter()], decoration: const InputDecoration(labelText: 'Berat (Kg)')),
               const SizedBox(height: 12),
-              TextField(controller: total, keyboardType: TextInputType.number, inputFormatters: [ThousandsFormatter()], decoration: const InputDecoration(labelText: 'Total Item')), // Thousands Formatter
+              TextField(controller: total, keyboardType: TextInputType.number, inputFormatters: [ThousandsFormatter()], decoration: const InputDecoration(labelText: 'Total Item')),
             ],
           ),
           actions: [
@@ -734,38 +717,37 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                 String pId = selProduct?.id ?? '';
                 String pNama = selProduct?.nama ?? '';
                 final manualName = nameCtrl.text.trim();
+                final inputKg = Helpers.parseNumber(kg.text);
 
-                if (selProduct == null || pId.isEmpty) {
-                  if (manualName.isEmpty) {
-                    AppSnackBar.error(ctx, 'Nama produk tidak boleh kosong');
-                    return;
-                  }
-                  
-                  final existing = products.where((p) => p.nama.toLowerCase() == manualName.toLowerCase()).firstOrNull;
-                  
-                  if (existing != null) {
-                    pId = existing.id!;
-                    pNama = existing.nama;
-                  } else {
-                    final newProduct = ProductModel(
-                      nama: manualName, 
-                      deskripsi: '', 
-                      kg: Helpers.parseNumber(kg.text), 
-                      harga: 0, 
-                      stokTotal: 0
-                    );
-                    
-                    await ProductRepository().create(newProduct);
-                    
-                    final updatedProducts = await ProductRepository().getAll();
-                    final createdProd = updatedProducts.firstWhere((p) => p.nama == manualName);
-                    
-                    pId = createdProd.id!;
-                    pNama = createdProd.nama;
-                  }
+                if (manualName.isEmpty) {
+                  AppSnackBar.error(ctx, 'Nama produk tidak boleh kosong');
+                  return;
                 }
 
-                onAdd(StockInItem(productId: pId, productNama: pNama, kg: Helpers.parseNumber(kg.text), total: t));
+                final existing = await ProductRepository().findProduct(manualName, inputKg);
+
+                if (existing != null) {
+                  pId = existing.id!;
+                  pNama = existing.nama;
+                } else {
+                  final newProduct = ProductModel(
+                    nama: manualName, 
+                    deskripsi: '', 
+                    kg: inputKg, 
+                    harga: 0, 
+                    stokTotal: 0
+                  );
+                  
+                  await ProductRepository().create(newProduct);
+                  
+                  final updatedProducts = await ProductRepository().getAll();
+                  final createdProd = updatedProducts.firstWhere((p) => p.nama == manualName && p.kg == inputKg);
+                  
+                  pId = createdProd.id!;
+                  pNama = createdProd.nama;
+                }
+
+                onAdd(StockInItem(productId: pId, productNama: pNama, kg: inputKg, total: t));
                 Navigator.pop(ctx);
               },
               child: const Text('Tambahkan'),

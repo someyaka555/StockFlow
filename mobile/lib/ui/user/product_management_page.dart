@@ -109,7 +109,7 @@ class _ProductManagementPageState extends State<ProductManagementPage> {
       context: context,
       builder: (_) => AlertDialog(
         title: const Text('Konfirmasi Hapus'),
-        content: Text('Yakin ingin menghapus ${p.nama}?'),
+        content: Text('Yakin ingin menghapus ${p.nama} (${Helpers.formatNumber(p.kg, allowDecimal: true)} kg)?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
           TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Hapus', style: TextStyle(color: Colors.red))),
@@ -161,7 +161,7 @@ class _ProductManagementPageState extends State<ProductManagementPage> {
                     const SizedBox(width: 8),
                     ElevatedButton(
                       onPressed: () async {
-                        if (n.text.isEmpty) return;
+                        if (n.text.isEmpty || kg.text.isEmpty) return;
                         final model = ProductModel(
                           id: product?.id, nama: n.text.trim(), deskripsi: d.text.trim(),
                           kg: Helpers.parseNumber(kg.text), harga: Helpers.parseNumber(h.text), stokTotal: Helpers.parseNumber(s.text).toInt(),
