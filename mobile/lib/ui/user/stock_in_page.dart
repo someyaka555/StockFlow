@@ -364,9 +364,11 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                           final items = entry.value;
                           
                           double grandTotalKg = 0;
+                          double grandTotalKgBerat = 0; // Tugas #38: Total Kg Berat
                           int grandTotalPcs = 0;
                           for (var it in items) {
-                            grandTotalKg += (it.kg * it.total);
+                            grandTotalKg += it.kg;
+                            grandTotalKgBerat += (it.kg * it.total);
                             grandTotalPcs += it.total;
                           }
                           
@@ -408,9 +410,9 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                                       cells: [
                                         DataCell(Center(child: Text('TOTAL', style: const TextStyle(fontWeight: FontWeight.bold)))),
                                         const DataCell(Center(child: Text('-', style: TextStyle(fontWeight: FontWeight.bold)))),
-                                        const DataCell(Text('')),
+                                        DataCell(Center(child: Text(Helpers.formatNumber(grandTotalKg, allowDecimal: true), style: const TextStyle(fontWeight: FontWeight.bold)))), // Total Kg (Tugas #38)
                                         DataCell(Center(child: Text(Helpers.formatNumber(grandTotalPcs), style: const TextStyle(fontWeight: FontWeight.bold)))),
-                                        DataCell(Center(child: Text(Helpers.formatNumber(grandTotalKg, allowDecimal: true), style: const TextStyle(fontWeight: FontWeight.bold)))),
+                                        DataCell(Center(child: Text(Helpers.formatNumber(grandTotalKgBerat, allowDecimal: true), style: const TextStyle(fontWeight: FontWeight.bold)))),
                                       ],
                                     )
                                   ],
@@ -648,7 +650,7 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                 builder: (context, constraints) => RawAutocomplete<ProductModel>(
                   textEditingController: nameCtrl,
                   focusNode: FocusNode(),
-                  displayStringForOption: (p) => '${p.nama} (${Helpers.formatNumber(p.kg, allowDecimal: true)} kg)',
+                  displayStringForOption: (p) => p.nama, // Tugas #34: Hanya Nama
                   optionsBuilder: (TextEditingValue text) {
                     if (text.text.isEmpty) return products;
                     return products.where((p) => p.nama.toLowerCase().contains(text.text.toLowerCase()));
@@ -690,7 +692,7 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                                 onTap: () => onSelected(option),
                                 child: Padding(
                                   padding: const EdgeInsets.all(16.0),
-                                  child: Text('${option.nama} (${Helpers.formatNumber(option.kg, allowDecimal: true)} kg)'),
+                                  child: Text(option.nama), // Tugas #34: Hanya Nama
                                 ),
                               );
                             },
