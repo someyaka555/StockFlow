@@ -348,7 +348,7 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
       builder: (_) => Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600, maxHeight: 700), // Max Width
+          constraints: const BoxConstraints(maxWidth: 600, maxHeight: 700),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -384,6 +384,14 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                           final asal = entry.key;
                           final items = entry.value;
                           
+                          // Hitung Total per Asal
+                          double grandTotalKg = 0;
+                          int grandTotalPcs = 0;
+                          for (var it in items) {
+                            grandTotalKg += (it.kg * it.total);
+                            grandTotalPcs += it.total;
+                          }
+                          
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -405,19 +413,32 @@ class _StockInPageState extends State<StockInPage> with SingleTickerProviderStat
                                     DataColumn(label: Text('Total', style: TextStyle(fontWeight: FontWeight.bold))),
                                     DataColumn(label: Text('Total Kg', style: TextStyle(fontWeight: FontWeight.bold))),
                                   ],
-                                  rows: items.asMap().entries.map((itemEntry) {
-                                    int index = itemEntry.key + 1;
-                                    StockInItem item = itemEntry.value;
-                                    double totalKg = item.kg * item.total;
-                                    
-                                    return DataRow(cells: [
-                                      DataCell(Text('$index')),
-                                      DataCell(Text(item.productNama)),
-                                      DataCell(Text('${Helpers.formatNumber(item.kg)} kg')),
-                                      DataCell(Text('${item.total}')),
-                                      DataCell(Text('${Helpers.formatNumber(totalKg)} kg')),
-                                    ]);
-                                  }).toList(),
+                                  rows: [
+                                    ...items.asMap().entries.map((itemEntry) {
+                                      int index = itemEntry.key + 1;
+                                      StockInItem item = itemEntry.value;
+                                      double totalKg = item.kg * item.total;
+                                      
+                                      return DataRow(cells: [
+                                        DataCell(Text('$index')),
+                                        DataCell(Text(item.productNama)),
+                                        DataCell(Text('${Helpers.formatNumber(item.kg)}')), // Hilangkan 'kg'
+                                        DataCell(Text('${item.total}')),
+                                        DataCell(Text('${Helpers.formatNumber(totalKg)}')), // Hilangkan 'kg'
+                                      ]);
+                                    }),
+                                    // Baris Total per Asal
+                                    DataRow(
+                                      color: MaterialStateProperty.all(Colors.grey.shade100),
+                                      cells: [
+                                        const DataCell(Text('')),
+                                        const DataCell(Text('TOTAL', style: TextStyle(fontWeight: FontWeight.bold))),
+                                        const DataCell(Text('')),
+                                        DataCell(Text('$grandTotalPcs', style: const TextStyle(fontWeight: FontWeight.bold))),
+                                        DataCell(Text(Helpers.formatNumber(grandTotalKg), style: const TextStyle(fontWeight: FontWeight.bold))),
+                                      ],
+                                    )
+                                  ],
                                 ),
                               ),
                               const SizedBox(height: 16),
