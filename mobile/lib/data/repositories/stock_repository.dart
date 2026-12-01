@@ -36,6 +36,9 @@ class StockRepository {
         for (var newItem in newS.items) {
           await _updateProductStock(newItem.productNama, newItem.kg, newItem.total);
         }
+        
+        // Cek Auto-Delete setelah edit
+        await _checkAndCleanupProducts();
       }
       return;
     }
@@ -51,6 +54,9 @@ class StockRepository {
         for (var oldItem in oldS.items) {
           await _updateProductStock(oldItem.productNama, oldItem.kg, -oldItem.total); 
         }
+        
+        // Cek Auto-Delete setelah hapus
+        await _checkAndCleanupProducts();
       }
       return; 
     }
@@ -95,6 +101,8 @@ class StockRepository {
           await _updateProductStock(newItem.productNama, newItem.kg, -newItem.pcs);
         }
         await _updateClientSaldo(newS.clientId, -newS.grandTotal);
+        
+        await _checkAndCleanupProducts();
       }
       return;
     }
@@ -111,6 +119,8 @@ class StockRepository {
           await _updateProductStock(oldItem.productNama, oldItem.kg, oldItem.pcs);
         }
         await _updateClientSaldo(oldS.clientId, oldS.grandTotal);
+        
+        await _checkAndCleanupProducts();
       }
       return; 
     }
@@ -151,6 +161,23 @@ class StockRepository {
       ));
     } catch (e) {
       print('Gagal update saldo: Client tidak ditemukan.');
+    }
+  }
+
+  // Tugas #37: Hapus produk otomatis jika tidak ada di nota manapun
+  Future<void> _checkAndCleanupProducts() async {
+    final products = await ProductRepository().getAll();
+    for (var p in products) {
+      bool existsInIn = _mockIn.any((nota) => nota.items.any((item) => 
+        item.productNama.toLowerCase() == p.nama.toLowerCase() && item.kg == p.kg
+      ));
+      bool existsInOut = _mockOut.any((nota) => nota.items.any((item) => 
+        item.productNama.toLowerCase() == p.nama.toLowerCase() && item.kg == p.kg
+      ));
+
+      if (!existsInIn && !existsInOut) {
+        await ProductRepository().delete(p.id!);
+      }
     }
   }
 }
